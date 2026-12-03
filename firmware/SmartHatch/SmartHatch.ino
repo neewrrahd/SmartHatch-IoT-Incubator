@@ -6,9 +6,9 @@
 #include <ArduinoJson.h>
 #include <Preferences.h>
 
-// WiFi Configuration - Access Point mode
-const char* ssid = "***********";
-const char* password = "*********";
+// WiFi Configuration - Access Point mode - Change "YOUR_SSID" & "YOUR_PASSWORD" to what you desire
+const char* ssid = "YOUR_SSID";
+const char* password = "YOUR_PASSWORD";
 
 // Web server on port 80
 WebServer server(80);
@@ -23,7 +23,7 @@ WebServer server(80);
 
 // Control setpoints (hysteresis)
 const float TEMP_ON_C = 35;   // turn heater on below this
-float TEMP_OFF_C = 38.8;  // turn heater off above this (adjustable via web interface)
+float TEMP_OFF_C = 37.8;  // turn heater off above this (adjustable via web interface)
 const float TEMP_MAX_SAFE_C = 39.0; // safety: force heater off above this (sensor error protection)
 const float TEMP_MIN = 35;   // minimum allowed max temp
 const float TEMP_MAX = 39.0;   // maximum allowed max temp (below safety limit)
