@@ -105,7 +105,6 @@ button:active { transform: scale(0.98); }
 .btn-auto { background: #17a2b8; color: white; }
 .btn-up { background: #ffc107; color: #333; }
 .btn-down { background: #ff9800; color: white; }
-.btn-capture { background: #6c757d; color: white; }
 .temp-control { 
   display: flex; 
   align-items: center; 
@@ -180,24 +179,6 @@ button:active { transform: scale(0.98); }
   color: #667eea; 
   font-weight: bold; 
 }
-.save-status { 
-  margin-top: 10px; 
-  padding: 10px; 
-  border-radius: 5px; 
-  text-align: center; 
-  font-size: 0.85em; 
-  display: none; 
-}
-.save-success { 
-  background: #d4edda; 
-  color: #155724; 
-  border: 1px solid #c3e6cb; 
-}
-.save-error { 
-  background: #f8d7da; 
-  color: #721c24; 
-  border: 1px solid #f5c6cb; 
-}
 .demo-notice { 
   background: #fff3cd; 
   border: 2px solid #ffc107; 
@@ -219,7 +200,7 @@ button:active { transform: scale(0.98); }
   <div class='content'>
     <div class='demo-notice'>
       <strong>📱 MOBILE DEMO MODE</strong><br>
-      Testing on phone - All features active
+      Simulated sensor readings and controls. No physical hardware is connected.
     </div>
     <div class='stats-grid'>
       <div class='stat-card'>
@@ -254,128 +235,42 @@ button:active { transform: scale(0.98); }
         <div class='temp-display' id='max-temp'>38.8</div>
         <button class='btn-temp btn-up' onclick='adjustTemp(0.1)'>▲</button>
       </div>
-      <p style='text-align: center; color: #999; font-size: 0.8em; margin-top: 8px;'>Range: 34.5°C - 40.0°C</p>
+      <p style='text-align: center; color: #999; font-size: 0.8em; margin-top: 8px;'>Range: 35.0°C - 39.0°C</p>
     </div>
     <div class='camera-section'>
-      <h2>📷 Camera View</h2>
+      <h2>📷 Live Incubator Camera</h2>
       <div class='camera-container'>
-        <img id='camera-image' class='camera-stream' src='' alt='Camera image' onerror="this.style.display='none'; document.getElementById('camera-placeholder').style.display='block';" style='display:none;'>
-        <div id='camera-placeholder' class='camera-placeholder'>Camera not available<br><small>Set ESP32_CAM_IP to connect</small></div>
+        <div class='camera-placeholder'>Live camera available on the physical incubator only<br><small>ESP32-CAM · MJPEG stream · Local Wi-Fi</small></div>
       </div>
-      <div style='text-align: center; margin-top: 12px;'>
-        <button class='btn-capture' onclick='saveToSD()'>💾 Save to SD Card</button>
-      </div>
-      <div id='save-status' class='save-status'></div>
-      <p style='text-align: center; color: #666; margin-top: 10px; font-size: 0.8em;'>Image updates every 5 seconds</p>
+      <p style='text-align:center;color:#666;margin-top:10px;font-size:0.8em;'>This public demo does not access a real camera or control physical hardware.</p>
     </div>
     <div class='info-section'>
       <h3>System Information</h3>
       <p><strong>Uptime:</strong> <span class='uptime' id='uptime'>--</span></p>
-      <p><strong>Temperature Range:</strong> 34.5°C - <span id='current-max-temp'>38.8</span>°C</p>
-      <p><strong>Max Safe Temp:</strong> 39.0°C</p>
-      <p><strong>IP Address:</strong> <span id='ip-address'>192.168.1.100</span></p>
+      <p><strong>Temperature Range:</strong> 35.0°C - <span id='current-max-temp'>38.8</span>°C</p>
+      <p><strong>Prototype cutoff setting:</strong> 39.0°C</p>
+      <p><strong>Connection:</strong> Browser simulation only</p>
     </div>
   </div>
 </div>
 <script>
-// CONFIGURATION: Set your ESP32 IP address here
-const ESP32_IP = '192.168.1.100'; // Change this to your ESP32's IP address
-const ESP32_CAM_IP = ''; // Set your ESP32-CAM IP address here (e.g., '192.168.1.101') - Leave empty to disable camera
-const DEMO_MODE = true; // Set to false to connect to real ESP32
-
-// Camera image refresh function
-const CAMERA_REFRESH_INTERVAL = 5000; // Refresh every 5 seconds
-function updateCameraImage() {
-  if (ESP32_CAM_IP) {
-    const cameraImg = document.getElementById('camera-image');
-    const timestamp = new Date().getTime(); // Add timestamp to prevent caching
-    cameraImg.src = `http://${ESP32_CAM_IP}/capture?t=${timestamp}`;
-    cameraImg.style.display = 'block';
-    cameraImg.onload = function() {
-      document.getElementById('camera-placeholder').style.display = 'none';
-    };
-    cameraImg.onerror = function() {
-      cameraImg.style.display = 'none';
-      document.getElementById('camera-placeholder').style.display = 'block';
-    };
-  }
-}
-
-// Initialize camera if IP is set
-if (ESP32_CAM_IP) {
-  updateCameraImage();
-  setInterval(updateCameraImage, CAMERA_REFRESH_INTERVAL);
-}
-
-// Save image to SD card function
-function saveToSD() {
-  if (!ESP32_CAM_IP) {
-    alert('ESP32-CAM IP not configured');
-    return;
-  }
-  const statusDiv = document.getElementById('save-status');
-  statusDiv.style.display = 'block';
-  statusDiv.className = 'save-status';
-  statusDiv.textContent = 'Saving...';
-  fetch(`http://${ESP32_CAM_IP}/save`)
-    .then(r => r.json())
-    .then(data => {
-      if (data.status === 'success') {
-        statusDiv.className = 'save-status save-success';
-        statusDiv.textContent = data.message;
-      } else {
-        statusDiv.className = 'save-status save-error';
-        statusDiv.textContent = data.message;
-      }
-      setTimeout(() => { statusDiv.style.display = 'none'; }, 5000);
-    })
-    .catch(err => {
-      statusDiv.className = 'save-status save-error';
-      statusDiv.textContent = 'Error: ' + err.message;
-      setTimeout(() => { statusDiv.style.display = 'none'; }, 5000);
-    });
-}
-
+// Public portfolio demo only. No network requests or real hardware control.
 let autoMode = true;
 let mockData = {
-  temperature: 37.8,
-  humidity: 55,
-  relay_on: false,
-  uptime_seconds: 3600,
-  temp_off_threshold: 38.8,
-  temp_on_threshold: 34.5
+  temperature: 37.8, humidity: 55, relay_on: false,
+  uptime_seconds: 0, temp_off_threshold: 38.8, temp_on_threshold: 35.0
 };
-
+const started = Date.now();
 function updateStatus() {
-  if (DEMO_MODE) {
-    // Simulate data changes in demo mode
-    mockData.temperature = 37.5 + Math.random() * 1.5;
-    mockData.humidity = 50 + Math.random() * 10;
-    mockData.uptime_seconds += 2;
-    
-    // Simulate auto mode behavior
-    if (autoMode) {
-      if (mockData.temperature < mockData.temp_on_threshold) {
-        mockData.relay_on = true;
-      } else if (mockData.temperature > mockData.temp_off_threshold) {
-        mockData.relay_on = false;
-      }
-    }
-    
-    displayData(mockData);
-  } else {
-    // Real ESP32 connection
-    fetch(`http://${ESP32_IP}/api/status`)
-      .then(r => r.json())
-      .then(data => displayData(data))
-      .catch(err => {
-        console.error('Error:', err);
-        document.getElementById('temp').textContent = 'Error';
-        document.getElementById('humidity').textContent = 'Error';
-      });
+  mockData.temperature = 37.5 + Math.random() * 1.5;
+  mockData.humidity = 50 + Math.random() * 10;
+  mockData.uptime_seconds = Math.floor((Date.now() - started) / 1000);
+  if (autoMode) {
+    if (mockData.temperature < mockData.temp_on_threshold) mockData.relay_on = true;
+    else if (mockData.temperature > mockData.temp_off_threshold) mockData.relay_on = false;
   }
+  displayData(mockData);
 }
-
 function displayData(data) {
   document.getElementById('temp').textContent = data.temperature.toFixed(1);
   document.getElementById('humidity').textContent = data.humidity.toFixed(0);
@@ -390,52 +285,24 @@ function displayData(data) {
   const hours = Math.floor(data.uptime_seconds / 3600);
   const minutes = Math.floor((data.uptime_seconds % 3600) / 60);
   const seconds = data.uptime_seconds % 60;
-  document.getElementById('uptime').textContent = String(hours).padStart(2,'0') + ':' + String(minutes).padStart(2,'0') + ':' + String(seconds).padStart(2,'0');
+  document.getElementById('uptime').textContent = [hours, minutes, seconds].map(n => String(n).padStart(2,'0')).join(':');
 }
-
 function controlRelay(state) {
   autoMode = false;
-  if (DEMO_MODE) {
-    mockData.relay_on = state;
-    setTimeout(updateStatus, 500);
-  } else {
-    fetch(`http://${ESP32_IP}/api/control`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ relay: state })
-    }).then(() => {
-      setTimeout(updateStatus, 500);
-    });
-  }
+  mockData.relay_on = state;
+  displayData(mockData);
 }
-
 function setAuto() {
   autoMode = true;
   updateStatus();
 }
-
 function adjustTemp(delta) {
-  const current = parseFloat(document.getElementById('max-temp').textContent);
-  const newTemp = Math.round((current + delta) * 10) / 10;
-  if (newTemp >= 34.5 && newTemp <= 40.0) {
-    if (DEMO_MODE) {
-      mockData.temp_off_threshold = newTemp;
-      document.getElementById('max-temp').textContent = newTemp.toFixed(1);
-      document.getElementById('current-max-temp').textContent = newTemp.toFixed(1);
-    } else {
-      fetch(`http://${ESP32_IP}/api/control`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ temp_off_threshold: newTemp })
-      }).then(() => {
-        document.getElementById('max-temp').textContent = newTemp.toFixed(1);
-        setTimeout(updateStatus, 500);
-      });
-    }
+  const next = Math.round((mockData.temp_off_threshold + delta) * 10) / 10;
+  if (next >= 35.0 && next <= 39.0) {
+    mockData.temp_off_threshold = next;
+    displayData(mockData);
   }
 }
-
-// Initialize
 updateStatus();
 setInterval(updateStatus, 2000);
 </script>
