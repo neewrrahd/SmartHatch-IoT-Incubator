@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'>
+<meta name='apple-mobile-web-app-capable' content='yes'>
+<meta name='apple-mobile-web-app-status-bar-style' content='black-translucent'>
+<title>Egg Incubator Control</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { 
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; 
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+  min-height: 100vh; 
+  padding: 10px; 
+  -webkit-tap-highlight-color: transparent;
+}
+.container { 
+  max-width: 100%; 
+  margin: 0 auto; 
+  background: white; 
+  border-radius: 15px; 
+  box-shadow: 0 10px 40px rgba(0,0,0,0.2); 
+  overflow: hidden; 
+}
+.header { 
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+  color: white; 
+  padding: 20px; 
+  text-align: center; 
+}
+.header h1 { font-size: 1.8em; margin-bottom: 5px; }
+.header p { opacity: 0.9; font-size: 0.9em; }
+.content { padding: 15px; }
+.stats-grid { 
+  display: grid; 
+  grid-template-columns: repeat(3, 1fr); 
+  gap: 10px; 
+  margin-bottom: 15px; 
+}
+.stat-card { 
+  background: #f8f9fa; 
+  border-radius: 12px; 
+  padding: 15px 10px; 
+  text-align: center; 
+  border: 2px solid #e9ecef; 
+}
+.stat-label { 
+  font-size: 0.75em; 
+  color: #6c757d; 
+  text-transform: uppercase; 
+  letter-spacing: 0.5px; 
+  margin-bottom: 8px; 
+}
+.stat-value { 
+  font-size: 1.8em; 
+  font-weight: bold; 
+  color: #667eea; 
+}
+.stat-unit { 
+  font-size: 0.5em; 
+  color: #6c757d; 
+}
+.status-badge { 
+  display: inline-block; 
+  padding: 4px 10px; 
+  border-radius: 12px; 
+  font-weight: bold; 
+  margin-top: 5px; 
+  font-size: 0.7em;
+}
+.status-on { background: #28a745; color: white; }
+.status-off { background: #dc3545; color: white; }
+.status-auto { background: #17a2b8; color: white; }
+.control-section { 
+  background: #f8f9fa; 
+  border-radius: 12px; 
+  padding: 15px; 
+  margin-bottom: 15px; 
+}
+.control-section h2 { 
+  margin-bottom: 15px; 
+  color: #333; 
+  font-size: 1.1em;
+}
+.button-group { 
+  display: flex; 
+  flex-direction: column; 
+  gap: 10px; 
+}
+button { 
+  padding: 12px 20px; 
+  border: none; 
+  border-radius: 8px; 
+  font-size: 0.95em; 
+  font-weight: bold; 
+  cursor: pointer; 
+  transition: all 0.2s; 
+  width: 100%;
+  -webkit-tap-highlight-color: rgba(0,0,0,0.1);
+}
+button:active { transform: scale(0.98); }
+.btn-on { background: #28a745; color: white; }
+.btn-off { background: #dc3545; color: white; }
+.btn-auto { background: #17a2b8; color: white; }
+.btn-up { background: #ffc107; color: #333; }
+.btn-down { background: #ff9800; color: white; }
+.btn-capture { background: #6c757d; color: white; }
+.temp-control { 
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  gap: 15px; 
+  margin: 15px 0; 
+}
+.temp-display { 
+  font-size: 1.8em; 
+  font-weight: bold; 
+  color: #667eea; 
+  min-width: 70px; 
+  text-align: center; 
+}
+.btn-temp { 
+  width: 50px; 
+  height: 50px; 
+  font-size: 1.3em; 
+  border-radius: 50%; 
+  padding: 0; 
+}
+.camera-section { 
+  background: #f8f9fa; 
+  border-radius: 12px; 
+  padding: 15px; 
+  margin-bottom: 15px; 
+}
+.camera-section h2 { 
+  margin-bottom: 15px; 
+  color: #333; 
+  font-size: 1.1em;
+}
+.camera-container { 
+  position: relative; 
+  width: 100%; 
+  background: #000; 
+  border-radius: 8px; 
+  overflow: hidden; 
+}
+.camera-stream { 
+  width: 100%; 
+  height: auto; 
+  display: block; 
+}
+.camera-placeholder { 
+  width: 100%; 
+  padding: 40px 15px; 
+  text-align: center; 
+  color: #999; 
+  background: #f0f0f0; 
+  font-size: 0.85em;
+}
+.info-section { 
+  background: #e7f3ff; 
+  border-left: 4px solid #17a2b8; 
+  padding: 15px; 
+  border-radius: 8px; 
+  margin-top: 15px; 
+}
+.info-section h3 { 
+  margin-bottom: 10px; 
+  color: #17a2b8; 
+  font-size: 1em;
+}
+.info-section p { 
+  margin: 6px 0; 
+  color: #555; 
+  font-size: 0.85em;
+}
+.uptime { 
+  font-size: 1em; 
+  color: #667eea; 
+  font-weight: bold; 
+}
+.save-status { 
+  margin-top: 10px; 
+  padding: 10px; 
+  border-radius: 5px; 
+  text-align: center; 
+  font-size: 0.85em; 
+  display: none; 
+}
+.save-success { 
+  background: #d4edda; 
+  color: #155724; 
+  border: 1px solid #c3e6cb; 
+}
+.save-error { 
+  background: #f8d7da; 
+  color: #721c24; 
+  border: 1px solid #f5c6cb; 
+}
+.demo-notice { 
+  background: #fff3cd; 
+  border: 2px solid #ffc107; 
+  border-radius: 8px; 
+  padding: 12px; 
+  margin-bottom: 15px; 
+  text-align: center; 
+  color: #856404; 
+  font-size: 0.85em;
+}
+</style>
+</head>
+<body>
+<div class='container'>
+  <div class='header'>
+    <h1>🥚 Egg Incubator</h1>
+    <p>Mobile Control Panel</p>
+  </div>
+  <div class='content'>
+    <div class='demo-notice'>
+      <strong>📱 MOBILE DEMO MODE</strong><br>
+      Testing on phone - All features active
+    </div>
+    <div class='stats-grid'>
+      <div class='stat-card'>
+        <div class='stat-label'>Temperature</div>
+        <div class='stat-value' id='temp'>--</div>
+        <div class='stat-unit'>°C</div>
+      </div>
+      <div class='stat-card'>
+        <div class='stat-label'>Humidity</div>
+        <div class='stat-value' id='humidity'>--</div>
+        <div class='stat-unit'>%</div>
+      </div>
+      <div class='stat-card'>
+        <div class='stat-label'>Heater</div>
+        <div class='stat-value' id='relay-status'>--</div>
+        <div id='relay-badge'></div>
+      </div>
+    </div>
+    <div class='control-section'>
+      <h2>Manual Control</h2>
+      <div class='button-group'>
+        <button class='btn-on' onclick='controlRelay(true)'>Turn Heater ON</button>
+        <button class='btn-off' onclick='controlRelay(false)'>Turn Heater OFF</button>
+        <button class='btn-auto' onclick='setAuto()'>Auto Mode</button>
+      </div>
+    </div>
+    <div class='control-section'>
+      <h2>Max Temperature Setting</h2>
+      <p style='text-align: center; color: #666; margin-bottom: 10px; font-size: 0.85em;'>Adjust maximum temperature</p>
+      <div class='temp-control'>
+        <button class='btn-temp btn-down' onclick='adjustTemp(-0.1)'>▼</button>
+        <div class='temp-display' id='max-temp'>38.8</div>
+        <button class='btn-temp btn-up' onclick='adjustTemp(0.1)'>▲</button>
+      </div>
+      <p style='text-align: center; color: #999; font-size: 0.8em; margin-top: 8px;'>Range: 34.5°C - 40.0°C</p>
+    </div>
+    <div class='camera-section'>
+      <h2>📷 Camera View</h2>
+      <div class='camera-container'>
+        <img id='camera-image' class='camera-stream' src='' alt='Camera image' onerror="this.style.display='none'; document.getElementById('camera-placeholder').style.display='block';" style='display:none;'>
+        <div id='camera-placeholder' class='camera-placeholder'>Camera not available<br><small>Set ESP32_CAM_IP to connect</small></div>
+      </div>
+      <div style='text-align: center; margin-top: 12px;'>
+        <button class='btn-capture' onclick='saveToSD()'>💾 Save to SD Card</button>
+      </div>
+      <div id='save-status' class='save-status'></div>
+      <p style='text-align: center; color: #666; margin-top: 10px; font-size: 0.8em;'>Image updates every 5 seconds</p>
+    </div>
+    <div class='info-section'>
+      <h3>System Information</h3>
+      <p><strong>Uptime:</strong> <span class='uptime' id='uptime'>--</span></p>
+      <p><strong>Temperature Range:</strong> 34.5°C - <span id='current-max-temp'>38.8</span>°C</p>
+      <p><strong>Max Safe Temp:</strong> 39.0°C</p>
+      <p><strong>IP Address:</strong> <span id='ip-address'>192.168.1.100</span></p>
+    </div>
+  </div>
+</div>
+<script>
+// CONFIGURATION: Set your ESP32 IP address here
+const ESP32_IP = '192.168.1.100'; // Change this to your ESP32's IP address
+const ESP32_CAM_IP = ''; // Set your ESP32-CAM IP address here (e.g., '192.168.1.101') - Leave empty to disable camera
+const DEMO_MODE = true; // Set to false to connect to real ESP32
+
+// Camera image refresh function
+const CAMERA_REFRESH_INTERVAL = 5000; // Refresh every 5 seconds
+function updateCameraImage() {
+  if (ESP32_CAM_IP) {
+    const cameraImg = document.getElementById('camera-image');
+    const timestamp = new Date().getTime(); // Add timestamp to prevent caching
+    cameraImg.src = `http://${ESP32_CAM_IP}/capture?t=${timestamp}`;
+    cameraImg.style.display = 'block';
+    cameraImg.onload = function() {
+      document.getElementById('camera-placeholder').style.display = 'none';
+    };
+    cameraImg.onerror = function() {
+      cameraImg.style.display = 'none';
+      document.getElementById('camera-placeholder').style.display = 'block';
+    };
+  }
+}
+
+// Initialize camera if IP is set
+if (ESP32_CAM_IP) {
+  updateCameraImage();
+  setInterval(updateCameraImage, CAMERA_REFRESH_INTERVAL);
+}
+
+// Save image to SD card function
+function saveToSD() {
+  if (!ESP32_CAM_IP) {
+    alert('ESP32-CAM IP not configured');
+    return;
+  }
+  const statusDiv = document.getElementById('save-status');
+  statusDiv.style.display = 'block';
+  statusDiv.className = 'save-status';
+  statusDiv.textContent = 'Saving...';
+  fetch(`http://${ESP32_CAM_IP}/save`)
+    .then(r => r.json())
+    .then(data => {
+      if (data.status === 'success') {
+        statusDiv.className = 'save-status save-success';
+        statusDiv.textContent = data.message;
+      } else {
+        statusDiv.className = 'save-status save-error';
+        statusDiv.textContent = data.message;
+      }
+      setTimeout(() => { statusDiv.style.display = 'none'; }, 5000);
+    })
+    .catch(err => {
+      statusDiv.className = 'save-status save-error';
+      statusDiv.textContent = 'Error: ' + err.message;
+      setTimeout(() => { statusDiv.style.display = 'none'; }, 5000);
+    });
+}
+
+let autoMode = true;
+let mockData = {
+  temperature: 37.8,
+  humidity: 55,
+  relay_on: false,
+  uptime_seconds: 3600,
+  temp_off_threshold: 38.8,
+  temp_on_threshold: 34.5
+};
+
+function updateStatus() {
+  if (DEMO_MODE) {
+    // Simulate data changes in demo mode
+    mockData.temperature = 37.5 + Math.random() * 1.5;
+    mockData.humidity = 50 + Math.random() * 10;
+    mockData.uptime_seconds += 2;
+    
+    // Simulate auto mode behavior
+    if (autoMode) {
+      if (mockData.temperature < mockData.temp_on_threshold) {
+        mockData.relay_on = true;
+      } else if (mockData.temperature > mockData.temp_off_threshold) {
+        mockData.relay_on = false;
+      }
+    }
+    
+    displayData(mockData);
+  } else {
+    // Real ESP32 connection
+    fetch(`http://${ESP32_IP}/api/status`)
+      .then(r => r.json())
+      .then(data => displayData(data))
+      .catch(err => {
+        console.error('Error:', err);
+        document.getElementById('temp').textContent = 'Error';
+        document.getElementById('humidity').textContent = 'Error';
+      });
+  }
+}
+
+function displayData(data) {
+  document.getElementById('temp').textContent = data.temperature.toFixed(1);
+  document.getElementById('humidity').textContent = data.humidity.toFixed(0);
+  const relayStatus = data.relay_on ? 'ON' : 'OFF';
+  document.getElementById('relay-status').textContent = relayStatus;
+  const badge = document.getElementById('relay-badge');
+  badge.className = 'status-badge ' + (autoMode ? 'status-auto' : (data.relay_on ? 'status-on' : 'status-off'));
+  badge.textContent = autoMode ? 'AUTO' : relayStatus;
+  const maxTemp = data.temp_off_threshold.toFixed(1);
+  document.getElementById('max-temp').textContent = maxTemp;
+  document.getElementById('current-max-temp').textContent = maxTemp;
+  const hours = Math.floor(data.uptime_seconds / 3600);
+  const minutes = Math.floor((data.uptime_seconds % 3600) / 60);
+  const seconds = data.uptime_seconds % 60;
+  document.getElementById('uptime').textContent = String(hours).padStart(2,'0') + ':' + String(minutes).padStart(2,'0') + ':' + String(seconds).padStart(2,'0');
+}
+
+function controlRelay(state) {
+  autoMode = false;
+  if (DEMO_MODE) {
+    mockData.relay_on = state;
+    setTimeout(updateStatus, 500);
+  } else {
+    fetch(`http://${ESP32_IP}/api/control`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ relay: state })
+    }).then(() => {
+      setTimeout(updateStatus, 500);
+    });
+  }
+}
+
+function setAuto() {
+  autoMode = true;
+  updateStatus();
+}
+
+function adjustTemp(delta) {
+  const current = parseFloat(document.getElementById('max-temp').textContent);
+  const newTemp = Math.round((current + delta) * 10) / 10;
+  if (newTemp >= 34.5 && newTemp <= 40.0) {
+    if (DEMO_MODE) {
+      mockData.temp_off_threshold = newTemp;
+      document.getElementById('max-temp').textContent = newTemp.toFixed(1);
+      document.getElementById('current-max-temp').textContent = newTemp.toFixed(1);
+    } else {
+      fetch(`http://${ESP32_IP}/api/control`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ temp_off_threshold: newTemp })
+      }).then(() => {
+        document.getElementById('max-temp').textContent = newTemp.toFixed(1);
+        setTimeout(updateStatus, 500);
+      });
+    }
+  }
+}
+
+// Initialize
+updateStatus();
+setInterval(updateStatus, 2000);
+</script>
+</body>
+</html>
